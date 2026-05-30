@@ -135,7 +135,33 @@ class MPDSDataRetrieval(object):
         self.verbose = verbose if verbose is not None else self.verbose
         self.debug = debug or self.debug
 
-    def _request(self, query, phases=None, page=0, pagesize=None):
+    def _normalize_query(self, query):
+        """Ensure 'elements' and 'classes' are joined strings, not lists.
+
+        The MPDS API expects:
+        - elements: dash-separated string  e.g. "Sr-Ti-O"
+        - classes:  comma-separated string  e.g. "perovskite,conductor"
+
+        Passing raw lists causes unsupported-symbol errors.
+        """
+        out = dict(query)
+
+        if el := out.get('elements'):
+            if isinstance(el, (list, tuple)):
+                out['elements'] = '-'.join(el)
+        elif el is not None:
+            raise ValueError("'elements' must not be empty")
+
+        if cl := out.get('classes'):
+            if isinstance(cl, (list, tuple)):
+                out['classes'] = ','.join(cl)
+        elif cl is not None:
+            raise ValueError("'classes' must not be empty")
+
+        return out
+
+    def _request(self, raw_query, phases=None, page=0, pagesize=None):
+        query = self._normalize_query(raw_query)
         phases = ",".join([str(int(x)) for x in phases]) if phases else ""
 
         uri = (
