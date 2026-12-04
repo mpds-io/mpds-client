@@ -9,7 +9,7 @@ import ujson as json
 from jsonschema import validate, Draft4Validator
 from jsonschema.exceptions import ValidationError
 
-from retrieve_MPDS import MPDSDataRetrieval
+from mpds_client.retrieve_MPDS import MPDSDataRetrieval
 import logging
 
 

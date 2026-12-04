@@ -148,7 +148,7 @@ class MPDSExport(object):
             tag = "-"
 
         pkl_export = os.path.join(
-            cls.export_dir, "df" + str(tag) + "_" + cls._gen_basename() + ".pkl"
+            cls.export_dir, "df" + str(tag) + "_" + cls._gen_basename() + ".parquet"
         )
         frame.write_parquet(pkl_export)  # cos pickle is not supported in polars
         return pkl_export
