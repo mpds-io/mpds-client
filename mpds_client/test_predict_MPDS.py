@@ -5,8 +5,8 @@ from unittest import mock
 
 import ujson as json
 
-from errors import APIError
-from predict_MPDS import MPDSPredict, PredictionCache
+from mpds_client.errors import APIError
+from mpds_client.predict_MPDS import MPDSPredict, PredictionCache
 
 
 NACL_POSCAR = """NaCl

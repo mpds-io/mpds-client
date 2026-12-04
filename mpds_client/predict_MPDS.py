@@ -13,7 +13,7 @@ import httplib2
 import ujson as json
 from urllib.parse import urlencode
 
-from errors import APIError
+from .errors import APIError
 
 __author__ = "Gumar Arutunyan <legendary.killtell@gmail.com>"
 __copyright__ = "Copyright (c) 2026, Gumar Arutunyan"
