@@ -2,6 +2,7 @@ import sys
 
 from .retrieve_MPDS import MPDSDataTypes, APIError, MPDSDataRetrieval
 from .export_MPDS import MPDSExport
+from .predict_MPDS import MPDSPredict
 
 
 MIN_PY_VER = (3, 5)
