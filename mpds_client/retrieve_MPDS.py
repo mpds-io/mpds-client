@@ -171,6 +171,8 @@ class MPDSDataRetrieval(object):
             return {"error": content["error"]}
 
         if not content["out"]:
+            if content.get("count"):
+                return {"error": "Empty page with a nonzero hit count"}
             return {"error": "No hits", "code": 204}
 
         return content
@@ -213,6 +215,9 @@ class MPDSDataRetrieval(object):
             count (int)
         """
         result = self._request(search, phases=phases, pagesize=10)
+
+        if result.get("code") == 204:
+            return 0
 
         if result["error"]:
             raise APIError(result["error"], result.get("code", 0))
@@ -277,6 +282,14 @@ class MPDSDataRetrieval(object):
                 result = self._request(
                     search, phases=list(current_phases), page=counter
                 )
+                if result.get("code") == 204:
+                    if counter:
+                        raise APIError("Missing page during the query")
+                    # Only this batch of phases is empty.
+                    if step < nsteps:
+                        time.sleep(self.chillouttime)
+                    break
+
                 if result["error"]:
                     raise APIError(result["error"], result.get("code", 0))
 

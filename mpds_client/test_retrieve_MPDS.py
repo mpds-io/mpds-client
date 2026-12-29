@@ -1,5 +1,6 @@
 
 import unittest
+from unittest import mock
 # import warnings
 
 import polars as pl
@@ -9,8 +10,65 @@ import ujson as json
 from jsonschema import validate, Draft4Validator
 from jsonschema.exceptions import ValidationError
 
+from mpds_client.errors import APIError
 from mpds_client.retrieve_MPDS import MPDSDataRetrieval
 import logging
+
+
+class EmptySearchTest(unittest.TestCase):
+    def setUp(self):
+        self.client = MPDSDataRetrieval(api_key="test", verbose=False)
+        self.client.chillouttime = 0
+        self.request = self.client.network.request = mock.Mock()
+
+    def test_no_content(self):
+        self.request.return_value = (mock.Mock(status=204), b"")
+        self.assertEqual(self.client.count_data({}), 0)
+        self.assertEqual(self.client.get_data({}), [])
+        frame = self.client.get_dataframe({})
+        self.assertTrue(frame.is_empty())
+        self.assertEqual(frame.columns, self.client.default_titles)
+
+    def test_empty_output(self):
+        self.request.return_value = (mock.Mock(status=200), b'{"out":[]}')
+        self.assertEqual(self.client.count_data({}), 0)
+        self.assertEqual(self.client.get_data({}), [])
+
+    def test_empty_phase_batch_does_not_hide_later_hits(self):
+        self.client.maxnphases = 1
+        self.request.side_effect = [
+            (mock.Mock(status=204), b""),
+            (
+                mock.Mock(status=200),
+                b'{"error":null,"count":1,"npages":1,"out":[{"id":3}]}',
+            ),
+        ]
+        rows = self.client.get_data({}, phases=[1, 2], fields=None)
+        self.assertEqual(rows, [{"id": 3}])
+
+    def test_missing_page_still_fails(self):
+        self.request.side_effect = [
+            (
+                mock.Mock(status=200),
+                b'{"error":null,"count":2,"npages":2,"out":[{"id":3}]}',
+            ),
+            (mock.Mock(status=204), b""),
+        ]
+        with self.assertRaises(APIError):
+            self.client.get_data({}, fields=None)
+
+    def test_other_http_errors_still_fail(self):
+        self.request.return_value = (mock.Mock(status=401), b"Unauthorized")
+        with self.assertRaises(APIError) as exc:
+            self.client.get_data({})
+        self.assertEqual(exc.exception.code, 401)
+
+    def test_empty_output_with_nonzero_count_still_fails(self):
+        self.request.return_value = (
+            mock.Mock(status=200), b'{"count":1,"out":[]}'
+        )
+        with self.assertRaises(APIError):
+            self.client.get_data({})
 
 
 class MPDSDataRetrievalTest(unittest.TestCase):
